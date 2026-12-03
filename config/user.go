@@ -163,6 +163,18 @@ func (s *Store) Get(id uuid.UUID) (User, bool) {
 	return User{}, false
 }
 
+// FindByUsername 按账号名查找用户，第二个返回值表示是否存在。
+func (s *Store) FindByUsername(name string) (User, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for i := range s.users {
+		if s.users[i].Passkey.Username == name {
+			return s.users[i], true
+		}
+	}
+	return User{}, false
+}
+
 // Upsert 按 Passkey.Username 判重并写入，判重与插入在同一把写锁内完成，
 // 避免并发注册时出现两个同名用户。第二个返回值表示是否新建。
 func (s *Store) Upsert(passkey ssoapi.KeyStore) (User, bool) {

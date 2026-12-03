@@ -56,6 +56,14 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	}
 	logger.Debug("Registration request in %s: type=%q, username=%q.", reqSource(r), req.Type, req.Username())
 
+	// 注册会改写 Passkey，与并发登录的回写互斥；新用户尚无 uuid，无需加锁。
+	if name := req.Username(); name != "" {
+		if u, ok := config.Users.FindByUsername(name); ok {
+			unlock := config.Users.LockUser(u.Uuid)
+			defer unlock()
+		}
+	}
+
 	switch req.Type {
 	case "passkey":
 		if !validatePasskey(&req.Passkey) {
